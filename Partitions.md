@@ -1,4 +1,14 @@
-# Partitions
+# Partitions <!-- omit in toc -->
+
+- [Spot vs On Demand instances](#spot-vs-on-demand-instances)
+- [Named Partitions](#named-partitions)
+  - [compute](#compute)
+  - [copy](#copy)
+  - [*-long](#-long)
+- [Instance types](#instance-types)
+  - [m5.large](#m5large)
+  - [c5.4xlarge](#c54xlarge)
+  - [m5.4xlarge](#m54xlarge)
 
 ## Spot vs On Demand instances
 Different partitions have different instance configurations.  

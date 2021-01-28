@@ -1,4 +1,10 @@
-# Installation
+# Installation <!-- omit in toc -->
+
+- [Prerequisites](#prerequisites)
+- [Update conda](#update-conda)
+- [Download/install via a release](#downloadinstall-via-a-release)
+- [Download/install from git source](#downloadinstall-from-git-source)
+- [Setting up your ssm shortcut](#setting-up-your-ssm-shortcut)
 
 ## Prerequisites
 

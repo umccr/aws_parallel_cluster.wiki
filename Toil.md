@@ -1,7 +1,11 @@
-# Toil
+# Toil <!-- omit in toc -->
 
-This guide assumes that you have read through the [shared file systems page][shared_file_systems_page] 
-and the [slurm page][slurm_page]. You may wish to also read through the official [toil docs][toil_docs] for more information.  
+> This guide assumes that you have read through the [shared file systems page][shared_file_systems_page] 
+> and the [slurm page][slurm_page]. You may wish to also read through the official [toil docs][toil_docs] for more information.  
+
+- [Create toil directories on the sfs](#create-toil-directories-on-the-sfs)
+- [Activate env](#activate-env)
+- [Running TOIL](#running-toil)
 
 ## Create toil directories on the sfs
 > Create the following directories in your shared filesystem mount (probably /efs) but could also be /fsx.

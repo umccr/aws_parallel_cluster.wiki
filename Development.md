@@ -1,5 +1,11 @@
 # Development <!-- omit in toc -->
-:construction: This is still very much a work in progress
+:construction: This page is still very much a work in progress
+
+- [GitHub Actions Workflows](#github-actions-workflows)
+  - [Create Release Assets](#create-release-assets)
+  - [Build AMI](#build-ami)
+- [Using act for emulating GitHub actions](#using-act-for-emulating-github-actions)
+  - [Secrets](#secrets)
 
 ## GitHub Actions Workflows
 
