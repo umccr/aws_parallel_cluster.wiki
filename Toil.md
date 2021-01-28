@@ -56,6 +56,6 @@ sbatch \
 
 
 
-[shared_file_systems_page]: SharedFileSystems.md
-[slurm_page]: Slurm.md
+[shared_file_systems_page]: SharedFileSystems
+[slurm_page]: Slurm
 [toil_docs]: https://toil.readthedocs.io/en/latest/

@@ -90,7 +90,7 @@ $ stop_cluster.py --cluster-name two-ten-one-test
 Name of the cluster specified in `start_cluster.py`
 
 
-[shared_file_systems_page]: SharedFileSystems.md
+[shared_file_systems_page]: SharedFileSystems
 [efs]: https://aws.amazon.com/efs/
 [fsx]: https://aws.amazon.com/fsx/lustre/
 

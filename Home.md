@@ -132,17 +132,17 @@ Our projects board will guide you on what more needs to be done.
 
 
 [releases_page]: https://github.com/umccr/aws_parallel_cluster/releases
-[installation_page]: Installation.md
-[parameter_options_page]: ParameterOptions.md
-[shared_file_system_page]: SharedFileSystems.md
-[partitions_page]: Partitions.md
-[slurm_page]: Slurm.md
-[toil_page]: Toil.md
-[troubleshooting_page]: TroubleShooting.md
+[installation_page]: Installation
+[parameter_options_page]: ParameterOptions
+[shared_file_system_page]: SharedFileSystems
+[partitions_page]: Partitions
+[slurm_page]: Slurm
+[toil_page]: Toil
+[troubleshooting_page]: TroubleShooting
 [aws_parallel_cluster_git_repo]: https://github.com/aws/aws-parallelcluster
 [slurm_home]: https://slurm.schedmd.com/sbatch.html
 [toil_home]: https://toil.readthedocs.io/en/latest/
 [cromwell_home]: https://cromwell.readthedocs.io/en/stable/
-[gridss_purple_linx_walkthrough]: walkthroughs/GridssPurpleLinx.md
-[haplotype_caller_walkthrough]: walkthroughs/HaplotypeCaller.md
-[bcbio_nextgen_basic_exome_walkthrough]: walkthroughs/BcbioNextgen.md
+[gridss_purple_linx_walkthrough]: walkthroughs/GridssPurpleLinx
+[haplotype_caller_walkthrough]: walkthroughs/HaplotypeCaller
+[bcbio_nextgen_basic_exome_walkthrough]: walkthroughs/BcbioNextgen
