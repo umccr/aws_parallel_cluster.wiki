@@ -114,11 +114,11 @@ This is still very much a process in development. Please see our [troubleshootin
 
 ## Development
 
-For understanding this repo in greater detail head to the development page for some lovely diagrams.
+For understanding this repo in greater detail head to the [development page][development_page] for some lovely diagrams.
 
 ## Contributions
 
-Our projects board will guide you on what more needs to be done.
+Our [projects board][projects_board_link] will guide you on what more needs to be done.
 
 ## Useful links
 
@@ -143,6 +143,8 @@ Our projects board will guide you on what more needs to be done.
 [slurm_home]: https://slurm.schedmd.com/sbatch.html
 [toil_home]: https://toil.readthedocs.io/en/latest/
 [cromwell_home]: https://cromwell.readthedocs.io/en/stable/
-[gridss_purple_linx_walkthrough]: walkthroughs/GridssPurpleLinx
-[haplotype_caller_walkthrough]: walkthroughs/HaplotypeCaller
-[bcbio_nextgen_basic_exome_walkthrough]: walkthroughs/BcbioNextgen
+[gridss_purple_linx_walkthrough]: GridssPurpleLinx
+[haplotype_caller_walkthrough]: HaplotypeCaller
+[bcbio_nextgen_basic_exome_walkthrough]: BcbioNextgen
+[development_page]: Development.md
+[projects_board_link]: https://github.com/umccr/aws_parallel_cluster/projects/1
