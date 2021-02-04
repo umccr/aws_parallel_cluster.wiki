@@ -84,12 +84,11 @@ It integrates with slurm to submit batch jobs to complete a workflow step.
 Head to the [toil page][toil_page] for more information on running your CWL workflow through toil.  
 
 ## Using cromwell 
-:construction: : Currently being worked on
 
 Cromwell is also running on AWS through an integrated slurm backend.  Cromwell can execute WDL workflows and submit slurm 
 jobs to complete workflow steps.  
 
-Head to the cromwell page for more information on running your WDL workflow through cromwell.  
+Head to the [cromwell page][cromwell_page] for more information on running your WDL workflow through cromwell.  
 
 ## Installing new software on the cluster
 
@@ -105,8 +104,6 @@ We have walkthroughs in:
     * [gridss-purple-linx][gridss_purple_linx_walkthrough]
   * WDL
     * [haplotype-caller][haplotype_caller_walkthrough]
-  * bcbio-nextgen
-    * [basic-exome][bcbio_nextgen_basic_exome_walkthrough]
 
 ## Troubleshooting
 
@@ -145,6 +142,6 @@ Our [projects board][projects_board_link] will guide you on what more needs to b
 [cromwell_home]: https://cromwell.readthedocs.io/en/stable/
 [gridss_purple_linx_walkthrough]: GridssPurpleLinx
 [haplotype_caller_walkthrough]: HaplotypeCaller
-[bcbio_nextgen_basic_exome_walkthrough]: BcbioNextgen
-[development_page]: Development.md
+[development_page]: Development
 [projects_board_link]: https://github.com/umccr/aws_parallel_cluster/projects/1
+[cromwell_page]: Cromwell

@@ -7,13 +7,11 @@
   - [Partitions](Partitions)
 - Workflow Engines
     - [Toil](Toil)
-    - Cromwell :construction:
+    - [Cromwell](Cromwell)
 - Walkthroughs:
     - CWL:
         - [Gridss Purple Linx](GridssPurpleLinx)
     - WDL:
-        - [Haplotype Caller](HaplotypeCaller)  :construction:
-    - bcbio:
-        - [Example Pipeline](BcbioNextgen) :construction:
+        - [Haplotype Caller](HaplotypeCaller)
 - [Troubleshooting](TroubleShooting)
 - [Development](Development)

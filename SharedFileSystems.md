@@ -20,6 +20,8 @@ into the shared file system.
 > in an sbatch script.  
 
 ## Uploading data back to s3
+> Assumes yawsso is in your path
+> yawsso is installed in the pcluster conda env 
 
 By default, parallel cluster does not have write access to s3 buckets.  
 A workaround is taking your short-term local SSO credentials and importing them into parallel cluster.
@@ -33,8 +35,8 @@ From your local computer run:
 ```
 master_instance_id="<master_ec2_instance_id>"
 shared_fs_path="</path/to/outputs>"
-path_to_s3_bucket="<s3://>"
-export_env_vars="$(aws2-wrap --profile "${AWS_PROFILE}" --export | \
+path_to_s3_bucket="<s3://bucket>"
+export_env_vars="$(yawsso --export-vars --profile "${AWS_PROFILE}" | \
                    sed 's/export //g' | \
                    tr '\n' ',' | \
                    sed 's/,$//')"
@@ -42,7 +44,7 @@ export_env_vars="$(aws2-wrap --profile "${AWS_PROFILE}" --export | \
 echo " sbatch \
          --partition=\"copy\" \
          --export \"${export_env_vars},ALL\" \
-         --wrap \"aws s3 sync \'${shared_fs_path}\' \'${path_to_s3_bucket}\' \" | \
+         --wrap \"aws s3 sync \\\"${shared_fs_path}\\\" \\\"${path_to_s3_bucket}\\\" \"" | \
  ssm_run \
     --instance-id "${master_instance_id}"
 ```

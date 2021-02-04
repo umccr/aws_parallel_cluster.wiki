@@ -7,6 +7,8 @@
 - [Activate env](#activate-env)
 - [Running TOIL](#running-toil)
 
+In order to save the variables initialised below throughout your shell, you should complete the following through a [screen][screen_docs]
+
 ## Create toil directories on the sfs
 > Create the following directories in your shared filesystem mount (probably /efs) but could also be /fsx.
 > Your 'SHARED_DIR' environment variable should be set from your ~/.bashrc
@@ -41,7 +43,7 @@ conda activate toil
 > %j represents the job id
 
 ```bash
-sbatch \
+sbatch --job-name "<name-of-my-workflow>" \
   --output "${TOIL_LOG_DIR}/toil.%j.log" \
   --error "${TOIL_LOG_DIR}/toil.%j.log" \
   --partition "copy-long" \
@@ -53,13 +55,14 @@ sbatch \
       --outdir \"${TOIL_OUTPUTS}\" \
       --writeLogs \"${TOIL_LOG_DIR}\" \
       --batchSystem slurm \
+      --disableCaching true \
       --cleanWorkDir=onSuccess \
       \"my-cwl-tool.cwl\" \
       \"my-cwl-tool.input.yaml\""
 ```
 
 
-
 [shared_file_systems_page]: SharedFileSystems
 [slurm_page]: Slurm
 [toil_docs]: https://toil.readthedocs.io/en/latest/
+[screen_docs]: https://www.gnu.org/software/screen/manual/screen.html

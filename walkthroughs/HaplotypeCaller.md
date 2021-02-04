@@ -1,8 +1,32 @@
-# Haplotype caller 
+# Haplotype caller <!-- omit in toc -->
 
 **An AWS parallel cluster walkthrough**
 
-:construction: Work needs to be done on the latest AMI to get cromwell running
+- [Overview](#overview)
+- [Sources:](#sources)
+- [Further reading](#further-reading)
+- [Starting the cluster](#starting-the-cluster)
+  - [Command from local machine](#command-from-local-machine)
+  - [Running through screen](#running-through-screen)
+- [Setup and Data Staging](#setup-and-data-staging)
+  - [Ensure shared directory is present](#ensure-shared-directory-is-present)
+  - [Start Cromwell server](#start-cromwell-server)
+  - [Create the logs directory](#create-the-logs-directory)
+  - [Create gsutil env](#create-gsutil-env)
+  - [Downloading the refdata](#downloading-the-refdata)
+  - [Broad ref files download](#broad-ref-files-download)
+  - [Get intervals list](#get-intervals-list)
+  - [Download the input data](#download-the-input-data)
+  - [Broad input files download](#broad-input-files-download)
+  - [Get workflow](#get-workflow)
+  - [Set input json](#set-input-json)
+  - [Replace \_\_SHARED\_DIR\_\_](#replace-__shared_dir__)
+  - [Set up cromshell](#set-up-cromshell)
+- [Submit job to cromwell server through cromshell](#submit-job-to-cromwell-server-through-cromshell)
+  - [Checking the status of a job](#checking-the-status-of-a-job)
+  - [Check metadata of a job](#check-metadata-of-a-job)
+- [Where are my outputs](#where-are-my-outputs)
+- [Uploading outputs to s3](#uploading-outputs-to-s3)
 
 ## Overview
 
@@ -40,7 +64,7 @@ Assumes sso login has been completed and pcluster conda env is activated.
 ### Command from local machine
 
 ```bash
-./bin/start_cluster.sh --cluster-template umccr_dev ${USER}WDLHaplotypeCaller`
+./bin/start_cluster.py --cluster-name "${USER}-WDLHaplotypeCaller"`
 
 # Log in with
 ssm i-XXXX
@@ -50,6 +74,7 @@ ssm i-XXXX
 
 By running through screen, we are able to pop in-and-out of this workflow
 without losing our environment variables that we collect along the way
+Please refer to the [screen docs][screen_docs] for more information.
 
 ```bash
 screen -S "haplotype_caller_workflow"
@@ -57,13 +82,13 @@ screen -S "haplotype_caller_workflow"
 
 ## Setup and Data Staging
 
-### Declare shared directory
+### Ensure shared directory is present
 
-This should be in your `~/.bashrc` profile.
+`SHARED_DIR` should already be in your `~/.bashrc`.
 
-```bash
+```{bash get_shared_dir, echo=TRUE, eval=FALSE}
 if [[ ! -v SHARED_DIR ]]; then
-  SHARED_DIR="/efs"  ## /fsx if the umccr_dev_fsx cluster template was used
+  echo "Error couldn't find 'SHARED_DIR' env var" 1>&2
 fi
 ```
 
@@ -83,12 +108,13 @@ mkdir -p "${LOG_DIR}"
 ```
 
 ### Create gsutil env
-> Will put this in the conda env post install list at some point.
+> Will put this in the conda env post install list at some point. :construction:
 
 For now just build it. It doesn't take too long.
 
 ```bash
-conda create --name gcloud --yes \
+conda create --yes \
+  --name gcloud \ 
   gsutil
 ```
 
@@ -144,9 +170,10 @@ mkdir -p "${intervals_dir}"
 conda activate gcloud
 
 ## Copy interval list
-sbatch --wait \
+sbatch \
   --job-name "download_scattered_calling_intervals_data" \
- --output="${LOG_DIR}/download_scattered_calling_data.log" --error="${LOG_DIR}/download_scattered_calling_data.log" \
+ --output="${LOG_DIR}/download_scattered_calling_data.log" \
+ --error="${LOG_DIR}/download_scattered_calling_data.log" \
  --wrap="gsutil -m rsync -r \"${interval_list_gcloud_dir}\" \"${intervals_dir}/\""
 
 ## Create intervals dir
@@ -172,11 +199,12 @@ These cram files are around 20Gb so may take a few minutes to download.
 INPUT_DIR_BROAD="${INPUT_DIR}/broadinstitute"
 mkdir -p "${INPUT_DIR_BROAD}"
 
-giab_data_gcloud_dir_url="gs://broad-public-datasets/NA12878/NA12878.bam*"
+giab_data_gcloud_dir_url="gs://broad-public-datasets/NA12878/NA12878.cram*"
 
 conda activate gcloud
 sbatch --job-name "download_giab_data" \
- --output="${LOG_DIR}/download_giab_data.log" --error="${LOG_DIR}/download_giab_data.log" \
+ --output="${LOG_DIR}/download_giab_data.%j.log" \
+ --error="${LOG_DIR}/download_giab_data.%j.log" \
  --wrap="gsutil cp \"${giab_data_gcloud_dir_url}\" \"${INPUT_DIR_BROAD}\""
 conda deactivate
 ```
@@ -221,7 +249,14 @@ sed -i "s%__SHARED_DIR__%${SHARED_DIR}%g" haplotype-caller.wdl.input.json
 ### Set up cromshell
 
 cromshell is an easy way to talk to the cromwell server.  
-We will go through the very basic commands in the next step.  
+We will go through the very basic commands in the next step. 
+
+cromshell is installed in the `cromwell_tools` conda env.  
+Please activate this environment before continuing.  
+
+```bash
+conda activate cromwell_tools
+```
 
 ```bash
 mkdir -p .cromshell
@@ -284,3 +319,5 @@ You may then run a sync command to upload your output data to your bucket of cho
 4. Click `Attach policies`. Search for `AmazonS3FullAccess`.
 
 You may now run `aws s3 sync /path/to/outputs s3://my-bucket/` to upload your data for safe keeping.
+
+[screen_docs]: https://www.gnu.org/software/screen/manual/screen.html

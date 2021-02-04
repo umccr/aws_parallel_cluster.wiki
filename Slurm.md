@@ -120,6 +120,21 @@ JobDefaults=(null)
 DefMemPerNode=UNLIMITED MaxMemPerNode=UNLIMITED
 ```
 
+## sinfo
+
+View the available nodes with sinfo
+
+```shell
+$ sinfo
+PARTITION    AVAIL  TIMELIMIT  NODES  STATE NODELIST
+compute*        up   infinite     19  idle~ compute-dy-c54xlarge-[2-10],compute-dy-m54xlarge-[1-10]
+compute*        up   infinite      1   idle compute-dy-c54xlarge-1
+compute-long    up   infinite     20  idle~ compute-long-dy-c54xlarge-[1-10],compute-long-dy-m54xlarge-[1-10]
+copy            up   infinite     10  idle~ copy-dy-m5large-[1-10]
+copy-long       up   infinite      1 alloc# copy-long-dy-m5large-1
+copy-long       up   infinite      9  idle~ copy-long-dy-m5large-[2-10]
+```
+
 ## Requeue vs no-requeue
 
 By default jobs are allowed to requeue. There may be a reason you would prefer a job to fail rather than to requeue.  
@@ -132,7 +147,6 @@ This, IMO, is a particularly bad default.
 Without setting `--propagate=NONE` in the sbatch script, ulimits for a given job are set to that of the submission node,
 rather than the execution node.  Please use `--propagate=NONE` 
 
-
 ## Limitations
 
 The current cluster and scheduler (SLURM) run with minimal configuration, so there will be some limitations. Known points include:
@@ -143,6 +157,11 @@ The current cluster and scheduler (SLURM) run with minimal configuration, so the
       please do not exploit this or forever suffer the consequences.
     * If using Docker you may use `--memory` to resolve this.  CWLtool also allows for this option with "--strict-memory-limit".
     * This will prevent jobs exceeding their allocated memory usage.  
+
+## Debugging your slurm script
+
+Run `scontrol write batch_script <job_id>` to generate a shell script of your job.  
+This may help you determine the issue.  
     
 
 [sbatch_guide]: https://slurm.schedmd.com/sbatch.html

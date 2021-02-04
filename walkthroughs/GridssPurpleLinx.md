@@ -1,6 +1,32 @@
-# Gridss-purple-linx
+# Gridss-purple-linx <!-- omit in toc -->
 
 **An AWS parallel cluster walkthrough**
+
+- [Overview](#overview)
+- [Sources:](#sources)
+- [Further reading](#further-reading)
+- [Starting the cluster](#starting-the-cluster)
+  - [Command from local machine](#command-from-local-machine)
+  - [Running through screen](#running-through-screen)
+  - [Declare shared directory](#declare-shared-directory)
+- [Create the logs directory](#create-the-logs-directory)
+- [Downloading the refdata](#downloading-the-refdata)
+  - [Commands for hartwig nextcloud dataset](#commands-for-hartwig-nextcloud-dataset)
+    - [Hartwig Reference Files](#hartwig-reference-files)
+    - [Create the reference index files](#create-the-reference-index-files)
+- [Downloading the input data](#downloading-the-input-data)
+  - [Get presigned urls](#get-presigned-urls)
+  - [Gridss-purple-linx smoke test download](#gridss-purple-linx-smoke-test-download)
+- [Initialising the input jsons](#initialising-the-input-jsons)
+  - [Smoke test](#smoke-test)
+  - [HG38 SBJ - large WGS dataset](#hg38-sbj---large-wgs-dataset)
+  - [Replace \_\_SHARED\_DIR\_\_](#replace-__shared_dir__)
+- [Downloading the workflow from GitHub](#downloading-the-workflow-from-github)
+- [Running the workflow through toil](#running-the-workflow-through-toil)
+  - [Set env vars and create directories](#set-env-vars-and-create-directories)
+  - [Launch smoke test job](#launch-smoke-test-job)
+  - [Launch SBJ Seqcii HG38 Job](#launch-sbj-seqcii-hg38-job)
+- [Uploading outputs to s3](#uploading-outputs-to-s3)
 
 ## Overview
 
@@ -43,6 +69,16 @@ Assumes sso login has been completed and pcluster conda env is activated.
 ssm i-XXXX
 ```
 
+### Running through screen
+
+By running through screen, we are able to pop in-and-out of this workflow
+without losing our environment variables that we collect along the way.  
+Please refer to the [screen docs][screen_docs] for more information.
+
+```bash
+screen -S "gridss-purple-linx-workflow"
+```
+
 ### Declare shared directory
 
 This should be in your `~/.bashrc` profile.
@@ -78,97 +114,113 @@ These are subject to timeouts, so please ensure they do download correctly.
 
 If they have downloaded correctly, there should not be any zip files under `${REF_DIR}/hartwig-nextcloud`
 
+You may also need to create the bwa index and gridss-reference cache files in the same directory as the fasta reference. 
+
 ```{bash create_hmf_ref_data_dir, echo=TRUE, eval=FALSE}
 REF_DIR_HARTWIG="${REF_DIR}/hartwig-nextcloud"
 mkdir -p "${REF_DIR_HARTWIG}"
 ```
 
-#### Amber files
+#### Hartwig Reference Files
 
-```{bash download_amber_files, echo=TRUE, eval=FALSE}
-direct_download_link="https://nextcloud.hartwigmedicalfoundation.nl/s/LTiKTd8XxBqwaiC/download?path=%2FHMFTools-Resources%2FAmber"
-sbatch --job-name "amber_download_logs" \
-  --output logs/amber_download_logs.log --error logs/amber_download_logs.log \
-  --partition=copy \
-  --wrap "wget --output-document \"${REF_DIR_HARTWIG}/Amber.zip\" \
-            \"${direct_download_link}\" && \
-          unzip -d \"${REF_DIR_HARTWIG}/\" \"${REF_DIR_HARTWIG}/Amber.zip\" && \
-          rm \"${REF_DIR_HARTWIG}/Amber.zip\""
+If you do **NOT** have access to `s3://umccr-refdata-dev/gridss-purple-linx` you will need to download
+the gzipped tarballs from the [hartwig nextcloud repository][hartwig_nextcloud_repository]
+
+```bash
+s3_refdata_path="s3://umccr-refdata-dev/gridss-purple-linx"
+sbatch --job-name="gridss-purple-linx-refdata-download" \
+  --output "${LOG_DIR}/s3_ref_data_download.%j.log" \
+  --error "${LOG_DIR}/s3_ref_data_download.%j.log" \
+  --wrap "aws s3 sync \"${REF_DIR_HARTWIG}/" \
+            \"${s3_refdata_path}\""
 ```
 
-#### GRIDSS Files
+sbatch --job-name="gridss-purple-linx-refdata-download" \
+  --output "${LOG_DIR}/s3_ref_data_download.%j.log" \
+  --error "${LOG_DIR}/s3_ref_data_download.%j.log" \
+  --wrap "aws s3 sync \"${s3_refdata_path}/\" \
+            \"${REF_DIR_HARTWIG}/""
+            
 
-```{bash download_gridss_files, echo=TRUE, eval=FALSE}
-direct_download_link="https://nextcloud.hartwigmedicalfoundation.nl/s/LTiKTd8XxBqwaiC/download?path=%2FHMFTools-Resources%2FGRIDSS"
-sbatch --job-name="gridss-data-download" \
-  --output logs/GRIDSS_download_logs.log --error logs/GRIDSS_download_logs.log \
-  --partition=copy \
-  --wrap "wget --output-document \"${REF_DIR_HARTWIG}/GRIDSS.zip\" \
-            \"${direct_download_link}\" && \
-          unzip -d \"${REF_DIR_HARTWIG}/\" \"${REF_DIR_HARTWIG}/GRIDSS.zip\" && \
-          rm \"${REF_DIR_HARTWIG}/GRIDSS.zip\""
+
+#### Create the reference index files
+> This step can be skipped if you have downloaded the data from the s3 bucket listed above
+
+
+**HG37 BWA**
+```bash
+hg37_fasta_path="${SHARED_DIR}/reference-data/hartwig-nextcloud/GRCh37/refgenomes/Homo_sapiens.GRCh37.GATK.illumina/Homo_sapiens.GRCh37.GATK.illumina.fasta"
+sbatch --job-name "build-bwa-index" \
+  --output "${LOG_DIR}/build-bwa-index.%j.log" \
+  --error "${LOG_DIR}/build-bwa-index.%j.log" \
+  --mem-per-cpu=2 \
+  --cpus-per-task=4 \
+  --wrap "docker run \
+            --user \"$(id -u):$(id -g)\" \
+            --volume \"$(dirname "${hg37_fasta_path}"):/ref-data\" \  
+            \"quay.io/biocontainers/bwa:0.7.17--hed695b0_6\" \
+              bwa index \"/ref-data/$(basename "${hg37_fasta_path}")\""
 ```
 
-#### DOCKER FILES
-
-Need the promiscuous files out of here
-
-```{bash download_promiscuous_files, echo=TRUE, eval=FALSE}
-direct_download_link="https://nextcloud.hartwigmedicalfoundation.nl/s/LTiKTd8XxBqwaiC/download?path=%2FHMFTools-Resources%2FGRIDSS-Purple-Linx-Docker"
-sbatch --job-name="hg19-dockerfiles-download" \
-  --output logs/DOCKER_download_logs.log --error logs/DOCKER_download_logs.log \
-  --partition=copy \
-  --wrap "wget --output-document \"${REF_DIR_HARTWIG}/DOCKER.zip\" \
-            \"${direct_download_link}\" && \
-          unzip -d ${REF_DIR_HARTWIG}/ \"${REF_DIR_HARTWIG}/DOCKER.zip\" && \
-          rm \"${REF_DIR_HARTWIG}/DOCKER.zip\" && \
-          tar -C \"${REF_DIR_HARTWIG}/GRIDSS-Purple-Linx-Docker/\" \
-            -xf \"${REF_DIR_HARTWIG}/GRIDSS-Purple-Linx-Docker/gridss-purple-linx-hg19-refdata-Dec2019.tar.gz\" && \
-          rm \"${REF_DIR_HARTWIG}/GRIDSS-Purple-Linx-Docker/gridss-purple-linx-hg19-refdata-Dec2019.tar.gz\""
+**HG38 BWA**
+```bash
+hg38_fasta_path="${SHARED_DIR}/reference-data/hartwig-nextcloud/hg38/refgenomes/Homo_sapiens.GRCh38/GCA_000001405.15_GRCh38_no_alt_analysis_set.fna"
+sbatch --job-name "build-bwa-index" \
+  --output "${LOG_DIR}/build-bwa-index.%j.log" \
+  --error "${LOG_DIR}/build-bwa-index.%j.log" \
+  --mem-per-cpu=2 \
+  --cpus-per-task=4 \
+  --wrap "docker run \
+            --user \"$(id -u):$(id -g)\" \
+            --volume \"$(dirname "${hg38_fasta_path}"):/ref-data\" \
+            \"quay.io/biocontainers/bwa:0.7.17--hed695b0_6\" \
+              bwa index \"/ref-data/$(basename "${hg38_fasta_path}")\""
 ```
 
-#### LINX Files
-
-```{bash download_linx_files, echo=TRUE, eval=FALSE}
-direct_download_link="https://nextcloud.hartwigmedicalfoundation.nl/s/LTiKTd8XxBqwaiC/download?path=%2FHMFTools-Resources%2FLinx"
-sbatch --job-name "linx-download" \
-  --output logs/linx_download_logs.log --error logs/linx_download_logs.log \
-  --partition=copy \
-  --wrap "wget --output-document ${REF_DIR_HARTWIG}/linx.zip \
-            \"${direct_download_link}\" && \
-          unzip -d \"${REF_DIR_HARTWIG}/\" \"${REF_DIR_HARTWIG}/linx.zip\" && \
-          rm \"${REF_DIR_HARTWIG}/linx.zip\""
+**HG37 Gridss Cache**
+```bash
+sbatch --job-name "build-gridss-reference-cache" \
+  --output "${LOG_DIR}/build-gridss-cache.%j.log" \
+  --error "${LOG_DIR}/build-gridss-cache.%j.log" \
+  --mem-per-cpu=2 \
+  --cpus-per-task=4 \
+  --wrap "docker run \
+            --user \"$(id -u):$(id -g)\" \
+            --volume \"$(dirname "${hg37_fasta_path}"):/ref-data\" \
+            \"quay.io/biocontainers/gridss:2.9.4--0\" \
+              java -Xmx4g \
+                -Dsamjdk.reference_fasta=\"/ref-data/$(basename "${hg37_fasta_path}")\" \
+	            -Dsamjdk.use_async_io_read_samtools=true \
+	            -Dsamjdk.use_async_io_write_samtools=true \
+	            -Dsamjdk.use_async_io_write_tribble=true \
+	            -Dsamjdk.buffer_size=4194304 \
+	            -Dsamjdk.async_io_read_threads=8 \
+	            -cp \"/usr/local/share/gridss-2.9.4-0/gridss.jar\" \
+	              \"gridss.PrepareReference\" \
+	                REFERENCE_SEQUENCE=\"/ref-data/$(basename "${hg37_fasta_path}")\""
 ```
 
-#### Ensembl files
-
-```{bash download_linx_files, echo=TRUE, eval=FALSE}
-direct_download_link="https://nextcloud.hartwigmedicalfoundation.nl/s/LTiKTd8XxBqwaiC/download?path=%2FHMFTools-Resources%2FEnsembl"
-sbatch --job-name "ensembl-download" \
-  --output logs/ensembl_cache_download_logs.log --error logs/ensembl_cache_download_logs.log \
-  --partition=compute-long \
-  --wrap "wget --output-document ${REF_DIR_HARTWIG}/ensembl_cache.zip \
-            \"${direct_download_link}\" && \
-          unzip -d \"${REF_DIR_HARTWIG}/\" \"${REF_DIR_HARTWIG}/ensembl_cache.zip\" && \
-          rm \"${REF_DIR_HARTWIG}/ensembl_cache.zip\""
-```
-
-### Command for umccr-refdata-dev dataset
-
-For running through hg38, we need a reference set.
-
-```{bash create_umccr_ref_data_dir, echo=TRUE, eval=FALSE}
-REF_DIR_UMCCR="${REF_DIR}/umccr"
-mkdir -p "${REF_DIR_UMCCR}"
-```
-
-#### HG38 Genome Data
-
-```{bash download_genomic_data, echo=TRUE, eval=FALSE}
-sbatch --job-name "umccr_ref_data_download" \
-  --output logs/umccr_ref_data_download.log --error logs/umccr_ref_data_download.log \
-  --partition copy \
-  --wrap "aws s3 sync s3://umccr-refdata-dev/genomes/hg38/ \"${REF_DIR_UMCCR}/hg38/\""
+**HG38 Gridss Cache**
+```bash
+sbatch --job-name "build-gridss-reference-cache" \
+  --output "${LOG_DIR}/build-gridss-cache.%j.log" \
+  --error "${LOG_DIR}/build-gridss-cache.%j.log" \
+  --mem-per-cpu=2 \
+  --cpus-per-task=4 \
+  --wrap "docker run \
+            --user \"$(id -u):$(id -g)\" \
+            --volume \"$(dirname "${hg38_fasta_path}"):/ref-data\" \
+            \"quay.io/biocontainers/gridss:2.9.4--0\" \
+              java -Xmx4g \
+                -Dsamjdk.reference_fasta=\"/ref-data/$(basename "${hg38_fasta_path}")\" \
+	            -Dsamjdk.use_async_io_read_samtools=true \
+	            -Dsamjdk.use_async_io_write_samtools=true \
+	            -Dsamjdk.use_async_io_write_tribble=true \
+	            -Dsamjdk.buffer_size=4194304 \
+	            -Dsamjdk.async_io_read_threads=8 \
+	            -cp \"/usr/local/share/gridss-2.9.4-0/gridss.jar\" \
+	              \"gridss.PrepareReference\" \
+	                  REFERENCE_SEQUENCE=\"/ref-data/$(basename "${hg38_fasta_path}")\""
 ```
 
 ## Downloading the input data
@@ -178,89 +230,56 @@ INPUT_DIR="${SHARED_DIR}/input-data"
 mkdir -p "${INPUT_DIR}"
 ```
 
-First we use our IAP command on our local machine to generate an AWS command
-and use the `ssm_run` to then submit that workflow remotely. If you do not have `ssm_run` 
+First we use our ica command on our local machine to generate an AWS command
+and use the [ssm_run][alexis_bashrc_repo] to then submit that workflow remotely. If you do not have `ssm_run` 
 (a wrapper on `aws ssm send-command`, you may wish to copy your `download_command` to the clipboard
- and then launch the script from there). 
-Further more the `get_aws_sync_command` is also just a wrapper that converts the access credentials
-given in the `iap folders update` command from json format to an `aws s3 command` that can be used to
-upload or download data to GDS. 
+ and then launch the script from there).
 
+### Initialise ICA dir
 ```bash
-# Initialise the download command
-download_command="$(iap folders update "gds://umccr-primary-data-dev/PD/SEQCII/hg38/SBJ_seqcii_020/" \
-                      --with-access \
-                      --output-format json | {
-                   # get_aws_sync_command turns the JQ into an aws s3 sync command
-                   # With the appropriate S3 variables and tokens
-                   get_iap_aws_sync_command \
-                     --dest '${SHARED_DIR}/input-data/iap/SBJ_seqcii_020'
-                  })"
-
-# Now send this through to sbatch
-echo "sbatch \
-        --job-name \"umccr_gds_sync\" \
-        --output \"logs/umccr_gds_sync_logs.log\" \
-        --error \"logs/umccr_gds_sync_logs.log\" \
-        --wrap '${download_command}'" | \
-ssm_run \
-  --instance-id i-0bce3c9f81597695a
+INPUT_DIR_ICA="${INPUT_DIR}/ica/SBJ_seqcii_020/"
+mkdir -p "${INPUT_DIR_ICA}"
 ```
 
 ### Get presigned urls
+> jq magic from [this stack overflow thread](https://stackoverflow.com/questions/34226370/jq-print-key-and-value-for-each-entry-in-an-object)
 
-jq magic from [this stack overflow thread](https://stackoverflow.com/questions/34226370/jq-print-key-and-value-for-each-entry-in-an-object)  
-> Use pbcopy instead of xclip if running on a mac  
+Submit job for downloading each file from your local terminal
 
-Output in the following format:  
-`name,presignedurl`
-
-```{bash get_presigned_urls, echo=TRUE, eval=FALSE}
+```bash
+# These variables need to be defined on your terminal
+instance_id="i-0d1905afe12f92abb"
 gds_input_data_path="gds://umccr-primary-data-dev/PD/SEQCII/hg38/SBJ_seqcii_020/"
-iap files list "${gds_input_data_path}" \
-  --output-format json \
-  --max-items=0 \
-  --nonrecursive \
-  --with-access | \
-jq --raw-output '.items | keys[] as $k | "\(.[$k] | .name),\(.[$k] | .presignedUrl)"' | \
-xclip
-```
+ica_input_path="\${SHARED_DIR}/input-data/ica/SBJ_seqcii_020"
 
-Copy the clipboard into `presigned_urls.csv` on the parallel cluster master node
+# Get name and presigned url for each file in the inputs
+ica_files_list_with_access="$(ica files list "${gds_input_data_path}" \
+                                --output-format json \
+                                --max-items=0 \
+                                --nonrecursive \
+                                --with-access | {
+                              # Capture outputs with jq
+                              # Output is per line 'name,presigned_url'
+                              jq --raw-output \
+                                '.items | keys[] as $k | "\(.[$k] | .name),\(.[$k] | .presignedUrl)"'
+                              })"
 
-### Downloading from the presigned URL
-
-```{bash download_input_data, echo=TRUE, eval=FALSE}
-INPUT_DIR_IAP="${INPUT_DIR}/iap/SBJ_seqcii_020"
-
-mkdir -p "${INPUT_DIR_IAP}"
-
+# Submit job remotely using the presigned url
 while read p; do
-  name=$(echo "${p}" | cut -d',' -f1)
-  presigned_url=$(echo "${p}" | cut -d',' -f2)
-  sbatch --job-name="${name}" \
-    --output "logs/wget-${name}.log" --error "logs/wget-${name}.log" \
-    --wrap "wget \"${presigned_url}\" --output-document \"${INPUT_DIR_IAP}/${name}\"" 
-done <presigned_urls.csv
+  # File name
+  name="$(echo "${p}" | cut -d',' -f1)"
+  # The presigned url name
+  presigned_url="$(echo "${p}" | cut -d',' -f2)"
+  
+  # Submit the sbatch command via ssm_run
+  echo "sbatch --job-name=\"${name}\" \
+          --output \"logs/wget-${name}.%j.log\" \
+          --error \"logs/wget-${name}.%j.log\" \
+          --wrap \"wget \\\"${presigned_url}\\\" --output-document \\\"${ica_input_path}/${name}\\\"\"" | \
+  ssm_run --instance-id "${instance_id}"
+done <<< "${ica_files_list_with_access}"
 ```
 
-## Miscellaneous files to download
-
-### Blacklist
-
-```{bash create_black_list_dir, echo=TRUE, eval=FALSE}
-REF_DIR_BOYLE_LAB="${REF_DIR}/Boyle-Lab"
-mkdir -p "${REF_DIR_BOYLE_LAB}"
-```
-
-```{bash download_black_list, echo=TRUE, eval=FALSE}
-direct_download_link="https://github.com/Boyle-Lab/Blacklist/raw/master/lists/hg38-blacklist.v2.bed.gz"
-sbatch --job-name "hg38-blacklist-download" \
-  --partition=copy \
-  --output logs/hg38-blacklist-download.log --error logs/hg38-blacklist-download.log \
-  --wrap "wget \"${direct_download_link}\" \
-            --output-document \"${REF_DIR_BOYLE_LAB}/hg38-blacklist.v2.bed.gz\""
-```
 
 ### Gridss-purple-linx smoke test download
 
@@ -269,15 +288,17 @@ so `cd` does not affect the main shell.
 
 ```{bash download_smoke_test_from_github, echo=TRUE, eval=FALSE}
 gridss_purple_linx_remote_url="https://github.com/hartwigmedical/gridss-purple-linx"
-INPUT_DIR_GRIDSS_PURPLE_LINX_REPO="${INPUT_DIR}/gridss-purple-linx"
-mkdir -p "${INPUT_DIR_GRIDSS_PURPLE_LINX_REPO}"
+INPUT_DIR_GRIDSS_PURPLE_LINX_REPO_DIR="${INPUT_DIR}/gridss-purple-linx"
+WORKFLOW_VERSION="v1.3.2"
+mkdir -p "${INPUT_DIR_GRIDSS_PURPLE_LINX_REPO_DIR}"
 (
- cd ${INPUT_DIR_GRIDSS_PURPLE_LINX_REPO} && \
+ cd "${INPUT_DIR_GRIDSS_PURPLE_LINX_REPO_DIR}" && \
  git init && \
  git remote add -f origin "${gridss_purple_linx_remote_url}" && \
  git config core.sparseCheckout true && \
  echo "smoke_test" >> .git/info/sparse-checkout && \
- git pull origin master
+ git pull
+ git checkout "${WORKFLOW_VERSION}"
 )
 ```
 
@@ -286,16 +307,14 @@ mkdir -p "${INPUT_DIR_GRIDSS_PURPLE_LINX_REPO}"
 The input json for the cwl workflow smoke-test will look something like this.
 
 ### Smoke test
-
-Write the following file to `gridss-purple-linx.packed.input-smoketest.json`
-
-You may also wish to add the `.gridsscache` and `.img` files to the json under the `reference_cache_files_gridss` key.
-This is extremely useful for debugging as it means gridss can skip the reference building stage.
-
 > If using vim, you may wish to set paste (with :set paste) before inserting.
 > This enables the right line recursion
 
-```{json initialise_hg37_smoke_test_json_file, echo=TRUE, eval=FALSE}
+Write the following file to `gridss-purple-linx.packed.input-smoketest.json` in your
+the home directory on the ec2 master instance.
+
+
+```json
 {
   "sample_name": "CPCT12345678",
   "normal_sample": "CPCT12345678R",
@@ -314,59 +333,63 @@ This is extremely useful for debugging as it means gridss can skip the reference
   },
   "fasta_reference": {
     "class": "File",
-    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRIDSS-Purple-Linx-Docker/hg19/refgenomes/Homo_sapiens.GRCh37.GATK.illumina/Homo_sapiens.GRCh37.GATK.illumina.fasta"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRCh37/refgenomes/Homo_sapiens.GRCh37.GATK.illumina/Homo_sapiens.GRCh37.GATK.illumina.fasta"
   },
-  "reference_dict": {
-    "class": "File",
-    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRIDSS-Purple-Linx-Docker/hg19/refgenomes/Homo_sapiens.GRCh37.GATK.illumina/Homo_sapiens.GRCh37.GATK.illumina.dict"
+  "bwa_reference": {
+      "class": "File",
+      "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRCh37/refgenomes/Homo_sapiens.GRCh37.GATK.illumina/Homo_sapiens.GRCh37.GATK.illumina.fasta.bwt"
+  },
+  "reference_cache_gridss": {
+      "class": "File",
+      "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRCh37/refgenomes/Homo_sapiens.GRCh37.GATK.illumina/Homo_sapiens.GRCh37.GATK.illumina.fasta.img"       
   },
   "gc_profile": {
     "class": "File",
-    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRIDSS-Purple-Linx-Docker/hg19/dbs/gc/GC_profile.1000bp.cnp"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRCh37/dbs/gc/GC_profile.1000bp.cnp"
   },
   "blacklist_gridss": {
     "class": "File",
-    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRIDSS-Purple-Linx-Docker/hg19/dbs/gridss/ENCFF001TDO.bed"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRCh37/dbs/gridss/ENCFF001TDO.bed"
   },
   "breakend_pon": {
     "class": "File",
-    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRIDSS-Purple-Linx-Docker/hg19/dbs/gridss/pon3792v1/gridss_pon_single_breakend.bed"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRCh37/dbs/gridss/pon3792v1/gridss_pon_single_breakend.bed"
   },
   "breakpoint_pon": {
     "class": "File",
-    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRIDSS-Purple-Linx-Docker/hg19/dbs/gridss/pon3792v1/gridss_pon_breakpoint.bedpe"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRCh37/dbs/gridss/pon3792v1/gridss_pon_breakpoint.bedpe"
   },
   "breakpoint_hotspot": {
     "class": "File",
-    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRIDSS/KnownFusionPairs.hg19.bedpe"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRCh37/dbs/knowledgebases/KnownFusionPairs.bedpe"
   },
   "bafsnps_amber": {
     "class": "File",
-    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRIDSS-Purple-Linx-Docker/hg19/dbs/germline_het_pon_hg19/GermlineHetPon.hg19.vcf.gz"
-  }
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRCh37/dbs/germline_het_pon/GermlineHetPon.vcf.gz"
+  },
   "known_fusion_data_linx": {
     "class": "File",
-    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/Linx/known_fusion_data.hg19.csv"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRCh37/dbs/knowledgebases/known_fusion_data.csv"
   },
   "gene_transcripts_dir_linx": {
     "class": "Directory",
-    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/Linx/ensemble_data_cache_hg19"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRCh37/dbs/ensembl_data_cache/"
   },
   "viral_hosts_file_linx": {
     "class": "File",
-    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/Linx/viral_host_ref.csv"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRCh37/dbs/knowledgebases/viral_host_ref.csv"
   },
   "replication_origins_file_linx": {
     "class": "File",
-    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/Linx/heli_rep_origins.bed"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRCh37/dbs/knowledgebases/heli_rep_origins.bed"
   },
   "line_element_file_linx": {
     "class": "File",
-    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/Linx/line_elements.hg19.csv"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRCh37/dbs/knowledgebases/line_elements.csv"
   },
   "fragile_site_file_linx": {
     "class": "File",
-    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/Linx/fragile_sites_hmf.hg19.csv"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRCh37/dbs/knowledgebases/fragile_sites_hmf.csv"
   }
 }
 ```
@@ -375,100 +398,82 @@ This is extremely useful for debugging as it means gridss can skip the reference
 
 Write the following file to `gridss-purple-linx.packed.input-SBJ_seqcii_020.json`
 
-```{json initialise_hg38_SBJ_json_file, echo=TRUE, eval=FALSE}
+```json
 {
   "sample_name": "SBJ_seqcii_020",
   "normal_sample": "seqcii_N020",
   "tumor_sample": "seqcii_T020",
   "tumor_bam": {
     "class": "File",
-    "location": "__SHARED_DIR__/input-data/iap/SBJ_seqcii_020/SBJ_seqcii_020_tumor.bam"
+    "location": "__SHARED_DIR__/input-data/ica/SBJ_seqcii_020/SBJ_seqcii_020_tumor.bam"
   },
   "normal_bam": {
     "class": "File",
-    "location": "__SHARED_DIR__/input-data/iap/SBJ_seqcii_020/SBJ_seqcii_020.bam"
+    "location": "__SHARED_DIR__/input-data/ica/SBJ_seqcii_020/SBJ_seqcii_020.bam"
   },
   "snvvcf": {
     "class": "File",
-    "location": "__SHARED_DIR__/input-data/iap/SBJ_seqcii_020/SBJ_seqcii_020.vcf.gz"
+    "location": "__SHARED_DIR__/input-data/ica/SBJ_seqcii_020/SBJ_seqcii_020.vcf.gz"
   },
   "fasta_reference": {
     "class": "File",
-    "location": "__SHARED_DIR__/reference-data/umccr/hg38/hg38.fa"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38/refgenomes/Homo_sapiens.GRCh38/GCA_000001405.15_GRCh38_no_alt_analysis_set.fna"
   },
-  "bwa_reference_files": [
-    {
+  "bwa_reference": {
       "class": "File",
-      "location": "__SHARED_DIR__/reference-data/umccr/hg38/bwa/hg38.fa.alt"
-    },
-    {
+      "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38/refgenomes/Homo_sapiens.GRCh38/GCA_000001405.15_GRCh38_no_alt_analysis_set.fasta.bwt"
+  },
+  "reference_cache_gridss": {
       "class": "File",
-      "location": "__SHARED_DIR__/reference-data/umccr/hg38/bwa/hg38.fa.amb"
-    },
-    {
-      "class": "File",
-      "location": "__SHARED_DIR__/reference-data/umccr/hg38/bwa/hg38.fa.ann"
-    },
-    {
-      "class": "File",
-      "location": "__SHARED_DIR__/reference-data/umccr/hg38/bwa/hg38.fa.bwt"
-    },
-    {
-      "class": "File",
-      "location": "__SHARED_DIR__/reference-data/umccr/hg38/bwa/hg38.fa.pac"
-    },
-    {
-      "class": "File",
-      "location": "__SHARED_DIR__/reference-data/umccr/hg38/bwa/hg38.fa.sa"
-    }
-  ],
+      "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38/refgenomes/Homo_sapiens.GRCh38/GCA_000001405.15_GRCh38_no_alt_analysis_set.fasta.img"       
+  },
   "gc_profile": {
     "class": "File",
-    "location": "__SHARED_DIR__/reference-data/umccr/hg38/hmf/GC_profile.1000bp.cnp"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38/dbs/gc/GC_profile.1000bp.cnp"
   },
   "blacklist_gridss": {
     "class": "File",
-    "location": "__SHARED_DIR__/reference-data/Boyle-Lab/hg38-blacklist.v2.bed.gz"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38/dbs/gridss/ENCFF001TDO.bed"
   },
   "breakend_pon": {
     "class": "File",
-    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRIDSS/gridss_pon_single_breakend.hg38.bed"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38/dbs/gridss_pon/gridss_pon_breakpoint.bedpe"
   },
   "breakpoint_pon": {
     "class": "File",
-    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRIDSS/gridss_pon_breakpoint.hg38.bedpe"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38/dbs/gridss_pon/gridss_pon_single_breakend.bed"
   },
   "breakpoint_hotspot": {
     "class": "File",
-    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRIDSS/KnownFusionPairs.hg38.bedpe"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38/dbs/knowledgebases/KnownFusionPairs.bedpe"
   },
   "bafsnps_amber": {
     "class": "File",
-    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/Amber/GermlineHetPon.hg38.vcf.gz"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38/dbs/germline_het_pon/GermlineHetPon.vcf.gz"
   },
   "known_fusion_data_linx": {
     "class": "File",
-    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/Linx/known_fusion_data.hg38.csv"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38/dbs/knowledgebases/known_fusion_data.csv"
   },
   "gene_transcripts_dir_linx": {
     "class": "Directory",
-    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/Linx/ensemble_data_cache_hg38"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38/dbs/ensembl_data_cache"
   },
   "viral_hosts_file_linx": {
     "class": "File",
-    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/Linx/viral_host_ref.csv"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38/dbs/knowledgebases/viral_host_ref.csv"
   },
   "replication_origins_file_linx": {
     "class": "File",
-    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/Linx/heli_rep_origins.bed"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38/dbs/knowledgebases/heli_rep_origins.bed"
   },
   "line_element_file_linx": {
     "class": "File",
-    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/Linx/line_elements.hg38.csv"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38/dbs/knowledgebases/line_elements.csv"
   },
   "fragile_site_file_linx": {
     "class": "File",
-    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/Linx/fragile_sites_hmf.hg38.csv"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38/dbs/knowledgebases/fragile_sites_hmf.csv"
   }
 }
 ```
@@ -486,6 +491,11 @@ sed -i "s%__SHARED_DIR__%${SHARED_DIR}%g" gridss-purple-linx.packed.input-SBJ_se
 
 ```{bash get_workflow_from_git_repo, echo=TRUE, eval=FALSE}
 git clone https://github.com/alexiswl/gridss-purple-linx
+# The branch 'cwl-workflow' contains the workflow
+( \
+    cd gridss-purple-linx && \
+    git checkout cwl-workflow \
+)
 ```
 
 ## Running the workflow through toil
@@ -519,48 +529,68 @@ conda activate toil
 
 You may need to first index the vcf file. Due to toil not fully supporting CWL v1.1.
 
-`tabix -p /fsx/input-data/gridss-purple-linx/smoke_test/CPCT12345678T.somatic_caller_post_processed.vcf.gz`
+> tabix binary can be installed through the bioconda channel 
+`tabix -p vcf "/${SHARED_DIR}/input-data/gridss-purple-linx/smoke_test/CPCT12345678T.somatic_caller_post_processed.vcf.gz"`
 
-```{bash launch_toil_smoke_test_task, echo=TRUE, eval=FALSE}
+```bash
 cleanworkdirtype="onSuccess"  # Switch to 'never' for further debugging.
 gridss_purple_input_json="gridss-purple-linx.packed.input-smoketest.json"
+gridss_workflow_path="gridss-purple-linx/cwl/workflows/gridss-purple-linx/1.3.2/gridss-purple-linx.1.3.2.cwl"
+partition="copy-long"  # Long partition for workflows
 sbatch --job-name "toil-gridss-purple-linx-runner" \
-       --output "logs/toil.%j.log" --error "logs/toil.%j.log" \
+       --output "${LOG_DIR}/toil.%j.log" \
+       --error "${LOG_DIR}/toil.%j.log" \
+       --partition "${partition}" \
+       --no-requeue \
        --wrap "toil-cwl-runner \
                  --jobStore \"${TOIL_JOB_STORE}/job-\${SLURM_JOB_ID}\" \
                  --workDir \"${TOIL_WORKDIR}\" \
                  --outdir \"${TOIL_OUTPUTS}\" \
                  --batchSystem slurm \
-                 --writeLogs \"${TOIL_LOG_DIR}\" \
-                 --writeLogsFromAllJobs \
-                 --cleanWorkDir=\"${cleanworkdirtype}\" \
-                 \"gridss-purple-linx.packed.cwl.json\" \
+                 --disableCaching true \
+                 --cleanWorkDir \"${cleanworkdirtype}\" \
+                 \"${gridss_workflow_path}\" \
                  \"${gridss_purple_input_json}\""
 ```
 
-This job will likely fail because the gripss hard-filtering is too strict.  
-I am in the processing of creating an issue for the hartwig team on this, 
-to see if more example data can be made - or parameters can be tweaked so this job can continue past the purple stage?
- 
+This job will likely fail because the gripss hard-filtering is too strict,  
+Until this [this GitHub issue][linx_write_vis_data_error] is fixed.
+
 ### Launch SBJ Seqcii HG38 Job
 
-```{bash launch_toil_seqcii_task, echo=TRUE, eval=FALSE}
+```bash
 cleanworkdirtype="onSuccess"  # Switch to 'never' for further debugging.
 gridss_purple_input_json="gridss-purple-linx.packed.input-SBJ_seqcii_020.json"
-sbatch  --job-name "toil-gridss-purple-linx-runner" \
-  --output "logs/toil.%j.log" --error "logs/toil.%j.log" \
-    --wrap "toil-cwl-runner \
-              --jobStore \"${TOIL_JOB_STORE}/job-\${SLURM_JOB_ID}\" \
-              --workDir \"${TOIL_WORKDIR}\" \
-              --outdir \"${TOIL_OUTPUTS}\" \
-              --batchSystem slurm \
-              --writeLogs \"${TOIL_LOG_DIR}\" \
-              --writeLogsFromAllJobs \
-              --cleanWorkDir=\"${cleanworkdirtype}\" \
-              \"gridss-purple-linx.packed.cwl.json\" \
-              \"${gridss_purple_input_json}\""
+gridss_workflow_path="gridss-purple-linx/cwl/workflows/gridss-purple-linx/1.3.2/gridss-purple-linx.1.3.2.cwl"
+partition="copy-long"  # Long partition for workflows
+sbatch --job-name "toil-gridss-purple-linx-runner" \
+       --output "${LOG_DIR}/toil.%j.log" \
+       --error "${LOG_DIR}/toil.%j.log" \
+       --partition "${partition}" \
+       --no-requeue \
+       --wrap "toil-cwl-runner \
+                 --jobStore \"${TOIL_JOB_STORE}/job-\${SLURM_JOB_ID}\" \
+                 --workDir \"${TOIL_WORKDIR}\" \
+                 --outdir \"${TOIL_OUTPUTS}\" \
+                 --batchSystem slurm \
+                 --disableCaching true \
+                 --cleanWorkDir \"${cleanworkdirtype}\" \
+                 \"${gridss_workflow_path}\" \
+                 \"${gridss_purple_input_json}\""
 ```
 
 This workflow may take a full day to complete!
 
-:construction: Link to tutorial on uploading outputs
+## Uploading outputs to s3
+
+By default, you do NOT have permissions to upload to S3.    
+You can temporary credentials using yawsso or aws2-wrap from your local device and then use `ssm_run`
+to upload the data to your s3 bucket. 
+
+See [Uploading data back to s3][shared_file_systems_uploading_data_back_to_s3] for more information.
+
+[shared_file_systems_uploading_data_back_to_s3]: SharedFileSystems/#uploading-data-back-to-s3
+[hartwig_nextcloud_repository]: https://nextcloud.hartwigmedicalfoundation.nl/s/LTiKTd8XxBqwaiC
+[alexis_bashrc_repo]: https://github.com/alexiswl/bashrc
+[screen_docs]: https://www.gnu.org/software/screen/manual/screen.html
+[linx_write_vis_data_error]: https://github.com/hartwigmedical/gridss-purple-linx/issues/26
