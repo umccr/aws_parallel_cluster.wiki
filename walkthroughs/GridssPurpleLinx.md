@@ -131,15 +131,9 @@ s3_refdata_path="s3://umccr-refdata-dev/gridss-purple-linx"
 sbatch --job-name="gridss-purple-linx-refdata-download" \
   --output "${LOG_DIR}/s3_ref_data_download.%j.log" \
   --error "${LOG_DIR}/s3_ref_data_download.%j.log" \
-  --wrap "aws s3 sync \"${REF_DIR_HARTWIG}/" \
-            \"${s3_refdata_path}\""
+  --wrap "aws s3 sync \"${s3_refdata_path}\" \
+            \"${REF_DIR_HARTWIG}/\""
 ```
-
-sbatch --job-name="gridss-purple-linx-refdata-download" \
-  --output "${LOG_DIR}/s3_ref_data_download.%j.log" \
-  --error "${LOG_DIR}/s3_ref_data_download.%j.log" \
-  --wrap "aws s3 sync \"${s3_refdata_path}/\" \
-            \"${REF_DIR_HARTWIG}/""
             
 
 
@@ -247,8 +241,8 @@ mkdir -p "${INPUT_DIR_ICA}"
 Submit job for downloading each file from your local terminal
 
 ```bash
-# These variables need to be defined on your terminal
-instance_id="i-0d1905afe12f92abb"
+# These variables need to be defined on your local terminal
+instance_id="<instance_id>"
 gds_input_data_path="gds://umccr-primary-data-dev/PD/SEQCII/hg38/SBJ_seqcii_020/"
 ica_input_path="\${SHARED_DIR}/input-data/ica/SBJ_seqcii_020"
 
@@ -333,15 +327,15 @@ the home directory on the ec2 master instance.
   },
   "fasta_reference": {
     "class": "File",
-    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRCh37/refgenomes/Homo_sapiens.GRCh37.GATK.illumina/Homo_sapiens.GRCh37.GATK.illumina.fna"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRCh37/refgenomes/Homo_sapiens.GRCh37.GATK.illumina/Homo_sapiens.GRCh37.GATK.illumina.fasta"
   },
   "bwa_reference": {
       "class": "File",
-      "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRCh37/refgenomes/Homo_sapiens.GRCh37.GATK.illumina/Homo_sapiens.GRCh37.GATK.illumina.fna.bwt"
+      "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRCh37/refgenomes/Homo_sapiens.GRCh37.GATK.illumina/Homo_sapiens.GRCh37.GATK.illumina.fasta.bwt"
   },
   "reference_cache_gridss": {
       "class": "File",
-      "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRCh37/refgenomes/Homo_sapiens.GRCh37.GATK.illumina/Homo_sapiens.GRCh37.GATK.illumina.fna.img"       
+      "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRCh37/refgenomes/Homo_sapiens.GRCh37.GATK.illumina/Homo_sapiens.GRCh37.GATK.illumina.fasta.img"       
   },
   "gc_profile": {
     "class": "File",
@@ -398,6 +392,11 @@ the home directory on the ec2 master instance.
 
 Write the following file to `gridss-purple-linx.packed.input-SBJ_seqcii_020.json`
 
+> Note in our use case we've moved our reference data from
+> `/reference-data/hartwig-nextcloud/hg38/` to `/reference-data/hartwig-nextcloud/hg38_alt/`
+> This is due to our input bams being aligned with the alt reference
+> All complementary files remain the same
+
 ```json
 {
   "sample_name": "SBJ_seqcii_020",
@@ -417,63 +416,63 @@ Write the following file to `gridss-purple-linx.packed.input-SBJ_seqcii_020.json
   },
   "fasta_reference": {
     "class": "File",
-    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38/refgenomes/Homo_sapiens.GRCh38/GCA_000001405.15_GRCh38_no_alt_analysis_set.fna"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38_alt/refgenomes/hg38/hg38.fa"
   },
   "bwa_reference": {
       "class": "File",
-      "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38/refgenomes/Homo_sapiens.GRCh38/GCA_000001405.15_GRCh38_no_alt_analysis_set.fasta.bwt"
+      "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38_alt/refgenomes/hg38/hg38.fa.bwt"
   },
   "reference_cache_gridss": {
       "class": "File",
-      "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38/refgenomes/Homo_sapiens.GRCh38/GCA_000001405.15_GRCh38_no_alt_analysis_set.fasta.img"       
+      "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38_alt/refgenomes/hg38/hg38.fa.img"       
   },
   "gc_profile": {
     "class": "File",
-    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38/dbs/gc/GC_profile.1000bp.cnp"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38_alt/dbs/gc/GC_profile.1000bp.cnp"
   },
   "blacklist_gridss": {
     "class": "File",
-    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38/dbs/gridss/ENCFF001TDO.bed"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38_alt/dbs/gridss/ENCFF001TDO.bed"
   },
   "breakend_pon": {
     "class": "File",
-    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38/dbs/gridss_pon/gridss_pon_breakpoint.bedpe"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38_alt/dbs/gridss_pon/gridss_pon_breakpoint.bedpe"
   },
   "breakpoint_pon": {
     "class": "File",
-    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38/dbs/gridss_pon/gridss_pon_single_breakend.bed"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38_alt/dbs/gridss_pon/gridss_pon_single_breakend.bed"
   },
   "breakpoint_hotspot": {
     "class": "File",
-    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38/dbs/knowledgebases/KnownFusionPairs.bedpe"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38_alt/dbs/knowledgebases/KnownFusionPairs.bedpe"
   },
   "bafsnps_amber": {
     "class": "File",
-    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38/dbs/germline_het_pon/GermlineHetPon.vcf.gz"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38_alt/dbs/germline_het_pon/GermlineHetPon.vcf.gz"
   },
   "known_fusion_data_linx": {
     "class": "File",
-    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38/dbs/knowledgebases/known_fusion_data.csv"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38_alt/dbs/knowledgebases/known_fusion_data.csv"
   },
   "gene_transcripts_dir_linx": {
     "class": "Directory",
-    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38/dbs/ensembl_data_cache"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38_alt/dbs/ensembl_data_cache"
   },
   "viral_hosts_file_linx": {
     "class": "File",
-    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38/dbs/knowledgebases/viral_host_ref.csv"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38_alt/dbs/knowledgebases/viral_host_ref.csv"
   },
   "replication_origins_file_linx": {
     "class": "File",
-    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38/dbs/knowledgebases/heli_rep_origins.bed"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38_alt/dbs/knowledgebases/heli_rep_origins.bed"
   },
   "line_element_file_linx": {
     "class": "File",
-    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38/dbs/knowledgebases/line_elements.csv"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38_alt/dbs/knowledgebases/line_elements.csv"
   },
   "fragile_site_file_linx": {
     "class": "File",
-    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38/dbs/knowledgebases/fragile_sites_hmf.csv"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38_alt/dbs/knowledgebases/fragile_sites_hmf.csv"
   }
 }
 ```
@@ -534,8 +533,8 @@ You may need to first index the vcf file. Due to toil not fully supporting CWL v
 
 ```bash
 cleanworkdirtype="onSuccess"  # Switch to 'never' for further debugging.
-gridss_purple_input_json="gridss-purple-linx.packed.input-smoketest.json"
 gridss_workflow_path="gridss-purple-linx/cwl/workflows/gridss-purple-linx/1.3.2/gridss-purple-linx.1.3.2.cwl"
+gridss_purple_input_json="gridss-purple-linx.packed.input-smoketest.json"
 partition="copy-long"  # Long partition for workflows
 sbatch --job-name "toil-gridss-purple-linx-runner" \
        --output "${LOG_DIR}/toil.%j.log" \
@@ -560,8 +559,8 @@ Until this [this GitHub issue][linx_write_vis_data_error] is fixed.
 
 ```bash
 cleanworkdirtype="onSuccess"  # Switch to 'never' for further debugging.
-gridss_purple_input_json="gridss-purple-linx.packed.input-SBJ_seqcii_020.json"
 gridss_workflow_path="gridss-purple-linx/cwl/workflows/gridss-purple-linx/1.3.2/gridss-purple-linx.1.3.2.cwl"
+gridss_purple_input_json="gridss-purple-linx.packed.input-SBJ_seqcii_020.json"
 partition="copy-long"  # Long partition for workflows
 sbatch --job-name "toil-gridss-purple-linx-runner" \
        --output "${LOG_DIR}/toil.%j.log" \
