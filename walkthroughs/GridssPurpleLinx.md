@@ -514,10 +514,7 @@ conda activate toil
 ```
 
 ### Indexing the smoke test vcf file
-You may need to first index the vcf file. Due to toil not fully supporting CWL v1.1.
-
-> tabix binary can be installed through the bioconda channel
-`tabix -p vcf "/${SHARED_DIR}/input-data/gridss-purple-linx/smoke_test/CPCT12345678T.somatic_caller_post_processed.vcf.gz"`
+You may need to first index the vcf file. Due to toil not fully supporting CWL v1.1 and [this cwltool bug][secondary_files_bug].
 
 ```bash
 vcf_file="${SHARED_DIR}/input-data/gridss-purple-linx/smoke_test/CPCT12345678T.somatic_caller_post_processed.vcf.gz"
@@ -533,7 +530,6 @@ sbatch --job-name "index-smoked-vcf-file" \
 ```
 
 ### Launch smoke test job 
-
 
 ```bash
 cleanworkdirtype="onSuccess"  # Switch to 'never' for further debugging.
@@ -597,3 +593,4 @@ See [Uploading data back to s3][shared_file_systems_uploading_data_back_to_s3] f
 [alexis_bashrc_repo]: https://github.com/alexiswl/bashrc
 [screen_docs]: https://www.gnu.org/software/screen/manual/screen.html
 [linx_write_vis_data_error]: https://github.com/hartwigmedical/gridss-purple-linx/issues/26
+[secondary_files_bug]: https://github.com/common-workflow-language/cwltool/issues/1322
