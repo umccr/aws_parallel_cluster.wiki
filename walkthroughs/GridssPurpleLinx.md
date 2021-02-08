@@ -79,19 +79,9 @@ Please refer to the [screen docs][screen_docs] for more information.
 screen -S "gridss-purple-linx-workflow"
 ```
 
-### Declare shared directory
-
-This should be in your `~/.bashrc` profile.
-
-```{bash get_shared_dir, echo=TRUE, eval=FALSE}
-if [[ ! -v SHARED_DIR ]]; then
-  SHARED_DIR="/efs"  # /fsx if the umccr_dev_fsx cluster template was used
-fi
-```
-
 ## Create the logs directory
 
-```{bash create_logs, echo=TRUE, eval=FALSE}
+```bash
 LOG_DIR="${HOME}/logs"
 mkdir -p "${LOG_DIR}"
 ```
@@ -103,7 +93,7 @@ I would recommend moving this to your own s3 bucket for multiple uses.
 
 Will make downloading a lot faster and reliable.
 
-```{bash create_ref_dir, echo=TRUE, eval=FALSE}
+```bash
 REF_DIR="${SHARED_DIR}/reference-data"
 mkdir -p "${REF_DIR}"
 ```
@@ -116,7 +106,7 @@ If they have downloaded correctly, there should not be any zip files under `${RE
 
 You may also need to create the bwa index and gridss-reference cache files in the same directory as the fasta reference. 
 
-```{bash create_hmf_ref_data_dir, echo=TRUE, eval=FALSE}
+```bash
 REF_DIR_HARTWIG="${REF_DIR}/hartwig-nextcloud"
 mkdir -p "${REF_DIR_HARTWIG}"
 ```
@@ -124,7 +114,8 @@ mkdir -p "${REF_DIR_HARTWIG}"
 #### Hartwig Reference Files
 
 If you do **NOT** have access to `s3://umccr-refdata-dev/gridss-purple-linx` you will need to download
-the gzipped tarballs from the [hartwig nextcloud repository][hartwig_nextcloud_repository]
+the gzipped tarballs from the [hartwig nextcloud repository][hartwig_nextcloud_repository].  
+The nextcloud repository does **NOT** contain the hg38_alt reference data.   
 
 ```bash
 s3_refdata_path="s3://umccr-refdata-dev/gridss-purple-linx"
@@ -136,10 +127,8 @@ sbatch --job-name="gridss-purple-linx-refdata-download" \
 ```
             
 
-
 #### Create the reference index files
 > This step can be skipped if you have downloaded the data from the s3 bucket listed above
-
 
 **HG37 BWA**
 ```bash
@@ -165,8 +154,8 @@ sbatch --job-name "build-bwa-index" \
   --mem-per-cpu=2 \
   --cpus-per-task=4 \
   --wrap "docker run \
-            --user \"$(id -u):$(id -g)\" \
             --volume \"$(dirname "${hg38_fasta_path}"):/ref-data\" \
+            --user \"$(id -u):$(id -g)\" \
             \"quay.io/biocontainers/bwa:0.7.17--hed695b0_6\" \
               bwa index \"/ref-data/$(basename "${hg38_fasta_path}")\""
 ```
@@ -481,14 +470,14 @@ Write the following file to `gridss-purple-linx.packed.input-SBJ_seqcii_020.json
 
 Replace the \_\_SHARED\_DIR\_\_ with the actual absolute path
 
-```{bash write_shared_dir, echo=TRUE, eval=FALSE}
+```bash
 sed -i "s%__SHARED_DIR__%${SHARED_DIR}%g" gridss-purple-linx.packed.input-smoketest.json
 sed -i "s%__SHARED_DIR__%${SHARED_DIR}%g" gridss-purple-linx.packed.input-SBJ_seqcii_020.json
 ```
 
 ## Downloading the workflow from GitHub
 
-```{bash get_workflow_from_git_repo, echo=TRUE, eval=FALSE}
+```bash
 git clone https://github.com/alexiswl/gridss-purple-linx
 # The branch 'cwl-workflow' contains the workflow
 ( \
@@ -498,14 +487,14 @@ git clone https://github.com/alexiswl/gridss-purple-linx
 ```
 
 ## Running the workflow through toil
-```{bash create_toil_dir, echo=TRUE, eval=FALSE}
+```bash
 TOIL_ROOT="${SHARED_DIR}/toil"
 mkdir -p "${TOIL_ROOT}"
 ```
 
 ### Set env vars and create directories
 
-```{bash set_toil_dir, echo=TRUE, eval=FALSE}
+```bash
 # Set globals
 TOIL_JOB_STORE="${TOIL_ROOT}/job-store"
 TOIL_WORKDIR="${TOIL_ROOT}/workdir"
@@ -524,12 +513,27 @@ mkdir -p "${TOIL_OUTPUTS}"
 conda activate toil
 ```
 
-### Launch smoke test job 
-
+### Indexing the smoke test vcf file
 You may need to first index the vcf file. Due to toil not fully supporting CWL v1.1.
 
-> tabix binary can be installed through the bioconda channel 
+> tabix binary can be installed through the bioconda channel
 `tabix -p vcf "/${SHARED_DIR}/input-data/gridss-purple-linx/smoke_test/CPCT12345678T.somatic_caller_post_processed.vcf.gz"`
+
+```bash
+vcf_file="${SHARED_DIR}/input-data/gridss-purple-linx/smoke_test/CPCT12345678T.somatic_caller_post_processed.vcf.gz"
+
+sbatch --job-name "index-smoked-vcf-file" \
+  --output "${LOG_DIR}/index-smoked-vcf-file.%j.log" \
+  --error "${LOG_DIR}/index-smoked-vcf-file.%j.log" \
+  --wrap "docker run \
+            --volume \"$(dirname "${vcf_file}"):/data\" \
+            --user \"$(id -u):$(id -g)\" \
+            \"quay.io/biocontainers/tabix:0.2.6--ha92aebf_0\" \
+            tabix -p vcf \"/data/$(basename "${vcf_file}")\""
+```
+
+### Launch smoke test job 
+
 
 ```bash
 cleanworkdirtype="onSuccess"  # Switch to 'never' for further debugging.
