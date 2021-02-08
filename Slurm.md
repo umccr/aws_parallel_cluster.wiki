@@ -5,9 +5,11 @@
 - [sacct](#sacct)
 - [squeue](#squeue)
 - [scontrol](#scontrol)
+- [sinfo](#sinfo)
 - [Requeue vs no-requeue](#requeue-vs-no-requeue)
 - [Propagate](#propagate)
 - [Limitations](#limitations)
+- [Debugging your slurm script](#debugging-your-slurm-script)
 
 ## Using slurm
 See [sbatch guide][sbatch_guide] for more information
