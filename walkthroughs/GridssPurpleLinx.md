@@ -277,10 +277,10 @@ mkdir -p "${INPUT_DIR_GRIDSS_PURPLE_LINX_REPO_DIR}"
 (
  cd "${INPUT_DIR_GRIDSS_PURPLE_LINX_REPO_DIR}" && \
  git init && \
+ git sparse-checkout init --cone && \
+ git sparse-checkout set smoke_test/ && \
  git remote add -f origin "${gridss_purple_linx_remote_url}" && \
- git config core.sparseCheckout true && \
- echo "smoke_test" >> .git/info/sparse-checkout && \
- git pull
+ git pull && \
  git checkout "${WORKFLOW_VERSION}"
 )
 ```
