@@ -58,15 +58,14 @@ Much of the reference data is downloaded from the Hartwig nextcloud.
 
 ## Starting the cluster
 
-The cluster uses the `umccr_dev` template.  
-This command is launched from the umccr/infrastructure repo under the `parallel_cluster` directory. 
-
 Assumes sso login has been completed and pcluster conda env is activated.
 
 ### Command from local machine
 
 ```{bash start_cluster, echo=TRUE, eval=FALSE}
-./bin/start_cluster.sh --cluster-template umccr_dev AlexisGPL`
+start_cluster.py \
+  --cluster-name "${USER}-Gridss-Purple-Linx" \
+  --file-system-type fsx 
 ssm i-XXXX
 ```
 

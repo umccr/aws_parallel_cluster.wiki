@@ -64,7 +64,8 @@ Assumes sso login has been completed and pcluster conda env is activated.
 ### Command from local machine
 
 ```bash
-./bin/start_cluster.py --cluster-name "${USER}-WDLHaplotypeCaller"`
+start_cluster.py \
+  --cluster-name "${USER}-WDLHaplotypeCaller"`
 
 # Log in with
 ssm i-XXXX
