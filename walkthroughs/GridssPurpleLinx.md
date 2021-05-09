@@ -318,6 +318,7 @@ the home directory on the ec2 master instance.
     "class": "File",
     "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRCh37/refgenomes/Homo_sapiens.GRCh37.GATK.illumina/Homo_sapiens.GRCh37.GATK.illumina.fasta"
   },
+  "fasta_reference_version": "37",
   "bwa_reference": {
       "class": "File",
       "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRCh37/refgenomes/Homo_sapiens.GRCh37.GATK.illumina/Homo_sapiens.GRCh37.GATK.illumina.fasta.bwt"
@@ -325,6 +326,10 @@ the home directory on the ec2 master instance.
   "reference_cache_gridss": {
       "class": "File",
       "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRCh37/refgenomes/Homo_sapiens.GRCh37.GATK.illumina/Homo_sapiens.GRCh37.GATK.illumina.fasta.img"       
+  },
+  "human_virus_reference_fasta": {
+      "class": "File",
+      "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRCh37/refgenomes/human_virus/human_virus.fa"
   },
   "gc_profile": {
     "class": "File",
@@ -350,11 +355,15 @@ the home directory on the ec2 master instance.
     "class": "File",
     "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRCh37/dbs/germline_het_pon/GermlineHetPon.vcf.gz"
   },
+  "hotspots_purple": {
+    "class": "File",
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRCh37/dbs/knowledgebases/KnownHotspots.vcf.gz"
+  },
   "known_fusion_data_linx": {
     "class": "File",
     "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRCh37/dbs/knowledgebases/known_fusion_data.csv"
   },
-  "gene_transcripts_dir_linx": {
+  "gene_transcripts_dir": {
     "class": "Directory",
     "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRCh37/dbs/ensembl_data_cache/"
   },
@@ -373,6 +382,15 @@ the home directory on the ec2 master instance.
   "fragile_site_file_linx": {
     "class": "File",
     "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRCh37/dbs/knowledgebases/fragile_sites_hmf.csv"
+  },
+  "check_fusions_linx": true,
+  "driver_gene_panel": {
+      "class": "File",
+      "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRCh37/dbs/knowledgebases/DriverGenePanel.tsv"
+  },
+  "configuration_gridss": {
+      "class": "File",
+      "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/GRCh37/dbs/gridss/gridss.properties"
   }
 }
 ```
@@ -407,6 +425,7 @@ Write the following file to `gridss-purple-linx.packed.input-SBJ_seqcii_020.json
     "class": "File",
     "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38_alt/refgenomes/hg38/hg38.fa"
   },
+  "fasta_reference_version": "38",
   "bwa_reference": {
       "class": "File",
       "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38_alt/refgenomes/hg38/hg38.fa.bwt"
@@ -414,6 +433,10 @@ Write the following file to `gridss-purple-linx.packed.input-SBJ_seqcii_020.json
   "reference_cache_gridss": {
       "class": "File",
       "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38_alt/refgenomes/hg38/hg38.fa.img"       
+  },
+  "human_virus_reference_fasta": {
+      "class": "File",
+      "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38_alt/refgenomes/human_virus/human_virus.fa"
   },
   "gc_profile": {
     "class": "File",
@@ -425,11 +448,11 @@ Write the following file to `gridss-purple-linx.packed.input-SBJ_seqcii_020.json
   },
   "breakend_pon": {
     "class": "File",
-    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38_alt/dbs/gridss_pon/gridss_pon_breakpoint.bedpe"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38_alt/dbs/gridss_pon/gridss_pon_single_breakend.bed"
   },
   "breakpoint_pon": {
     "class": "File",
-    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38_alt/dbs/gridss_pon/gridss_pon_single_breakend.bed"
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38_alt/dbs/gridss_pon/gridss_pon_breakpoint.bedpe"
   },
   "breakpoint_hotspot": {
     "class": "File",
@@ -443,7 +466,11 @@ Write the following file to `gridss-purple-linx.packed.input-SBJ_seqcii_020.json
     "class": "File",
     "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38_alt/dbs/knowledgebases/known_fusion_data.csv"
   },
-  "gene_transcripts_dir_linx": {
+  "hotspots_purple": {
+    "class": "File",
+    "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38_alt/dbs/knowledgebases/KnownHotspots.vcf.gz"
+  },
+  "gene_transcripts_dir": {
     "class": "Directory",
     "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38_alt/dbs/ensembl_data_cache"
   },
@@ -462,6 +489,15 @@ Write the following file to `gridss-purple-linx.packed.input-SBJ_seqcii_020.json
   "fragile_site_file_linx": {
     "class": "File",
     "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38_alt/dbs/knowledgebases/fragile_sites_hmf.csv"
+  },
+  "check_fusions_linx": true,
+  "driver_gene_panel": {
+      "class": "File",
+      "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38_alt/dbs/knowledgebases/DriverGenePanel.tsv"
+  },
+  "configuration_gridss": {
+      "class": "File",
+      "location": "__SHARED_DIR__/reference-data/hartwig-nextcloud/hg38_alt/dbs/gridss/gridss.properties"
   }
 }
 ```
@@ -478,7 +514,7 @@ sed -i "s%__SHARED_DIR__%${SHARED_DIR}%g" gridss-purple-linx.packed.input-SBJ_se
 ## Downloading the workflow from GitHub
 
 ```bash
-git clone https://github.com/alexiswl/gridss-purple-linx
+git clone https://github.com/umccr/gridss-purple-linx
 # The branch 'cwl-workflow' contains the workflow
 ( \
     cd gridss-purple-linx && \
@@ -533,7 +569,7 @@ sbatch --job-name "index-smoked-vcf-file" \
 
 ```bash
 cleanworkdirtype="onSuccess"  # Switch to 'never' for further debugging.
-gridss_workflow_path="gridss-purple-linx/cwl/workflows/gridss-purple-linx/1.3.2/gridss-purple-linx.1.3.2.cwl"
+gridss_workflow_path="gridss-purple-linx/cwl/workflows/gridss-purple-linx/latest/gridss-purple-linx.latest.cwl"
 gridss_purple_input_json="gridss-purple-linx.packed.input-smoketest.json"
 partition="copy-long"  # Long partition for workflows
 sbatch --job-name "toil-gridss-purple-linx-runner" \
@@ -559,7 +595,7 @@ Until this [this GitHub issue][linx_write_vis_data_error] is fixed.
 
 ```bash
 cleanworkdirtype="onSuccess"  # Switch to 'never' for further debugging.
-gridss_workflow_path="gridss-purple-linx/cwl/workflows/gridss-purple-linx/1.3.2/gridss-purple-linx.1.3.2.cwl"
+gridss_workflow_path="gridss-purple-linx/cwl/workflows/gridss-purple-linx/latest/gridss-purple-linx.latest.cwl"
 gridss_purple_input_json="gridss-purple-linx.packed.input-SBJ_seqcii_020.json"
 partition="copy-long"  # Long partition for workflows
 sbatch --job-name "toil-gridss-purple-linx-runner" \
